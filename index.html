@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Santa-Mas</title>
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--night:#14204a;--paper:#fffdf6;--red:#c8202f;--ink:#1d2b6b;--gold:#ffcb52}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--night) radial-gradient(#ffffff66 1.5px,transparent 2px) 0 0/58px 74px;color:var(--paper);font:17px/1.6 Kalam,cursive;padding:20px 14px}
+main{max-width:440px;margin:auto}
+h1,.lead{text-align:center;margin:4px 0}h1{font-size:2.8rem;color:var(--gold)}.lead{margin-bottom:20px}
+.tag{padding:12px;background:repeating-linear-gradient(135deg,var(--red) 0 14px,var(--paper) 14px 22px,#2457a7 22px 36px,var(--paper) 36px 44px);border-radius:6px;color:var(--ink)}
+.in{background:var(--paper);padding:20px 18px}
+h2{font-size:1.7rem;margin:0 0 8px;overflow-wrap:anywhere}
+label{display:block;margin-top:14px}
+input,textarea{width:100%;font:inherit;color:var(--ink);border:0;border-bottom:2px dashed #9aa6d6;background:transparent;padding:4px 0}
+textarea{line-height:32px;background:repeating-linear-gradient(transparent 0 31px,#c5cdec 31px 32px);background-attachment:local;border:0}
+button,.btn{display:block;width:100%;margin-top:16px;padding:11px;border:0;border-radius:6px;background:var(--red);color:#fff;font:700 1.05rem Kalam,cursive;text-align:center;text-decoration:none;cursor:pointer}
+.alt{background:var(--gold);color:var(--ink)}
+#seal{width:100%;aspect-ratio:3/2;margin:0;border:0;border-radius:8px;position:relative;background:linear-gradient(#0000 0 0),conic-gradient(from 122deg at 50% 55%,#f1e7cc 116deg,#e6d8b2 0);box-shadow:0 12px 30px #0008;color:var(--ink)}
+#seal span{position:absolute;left:calc(50% - 46px);top:calc(55% - 46px);width:92px;height:92px;border-radius:50%;background:var(--red);color:var(--gold);display:grid;place-content:center;border:6px double #ffcb5299;line-height:1.1}
+#vw{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0;margin:12px 0}
+#vw button{margin:0;height:100%;min-height:90px;overflow-wrap:anywhere;background:linear-gradient(90deg,#0000 44%,var(--gold) 44% 56%,#0000 56%),var(--red);text-shadow:0 1px 4px #000,0 0 8px #000}
+#vw li{list-style:none}#vw li:nth-child(even) button{background-color:#17714f}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;background:#eef0fa;padding:10px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Santa-Mas</h1>
+<p class="lead" id="lead">Write to Santa. Your friends get the letter.</p>
+
+<form class="tag" id="make">
+  <div class="in"><h2>Dear Santa,</h2>
+  <label for="n">My name is</label><input id="n" required maxlength="40">
+  <label for="m">This year I’ve been</label><input id="m" maxlength="140" placeholder="very good, mostly">
+  <label for="w">Please bring me (one wish per line)</label><textarea id="w" rows="4" maxlength="500" required></textarea>
+  <label for="p">How to send money (bank, account name, number)</label><textarea id="p" rows="3" maxlength="200"></textarea>
+  <label for="l">Payment link (optional)</label><input id="l" type="url" placeholder="https://">
+  <button>Seal my letter</button>
+  <div id="out" hidden>
+    <label for="u">Your link</label><input id="u" readonly>
+    <button type="button" class="alt" id="copy">Copy link</button>
+    <a class="btn" id="wa" target="_blank" rel="noopener">Share on WhatsApp</a>
+  </div></div>
+</form>
+<button type="button" id="seal" hidden><span>Tap to<br>open</span></button>
+
+<section class="tag" id="view" hidden>
+  <div class="in"><h2 id="vn"></h2>
+  <p id="vm"></p>
+  <strong>Tap a present to be my Santa for it</strong><ul id="vw"></ul>
+  <div id="vpbox"><strong>Send a money gift</strong><pre id="vp"></pre>
+    <button type="button" id="cp">Copy payment details</button></div>
+  <a class="btn alt" id="vl" target="_blank" rel="noopener noreferrer">Open payment link</a>
+  <p><small>Confirm the account name with this person before you send money.</small></p>
+  <a class="btn" href="#" id="own">Write your own letter</a></div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const enc=o=>btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_');
+const dec=s=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
+const safe=u=>/^https:\/\//i.test(u||'');
+async function copy(text,btn){
+  try{await navigator.clipboard.writeText(text);btn.textContent='Copied'}
+  catch(e){btn.textContent='Press and hold the text to copy'}
+}
+function render(){
+  let d=null;
+  try{if(location.hash.length>1)d=dec(location.hash.slice(1))}catch(e){}
+  $('make').hidden=!!d;$('view').hidden=true;$('seal').hidden=!d;
+  $('lead').textContent=d?'Someone’s hoping you’ll be their Santa.':'Write to Santa. Your friends get the letter.';
+  if(!d)return;
+  $('vn').textContent='A letter from '+d.n;
+  $('vm').textContent=d.m||'';
+  $('vw').replaceChildren(...String(d.w||'').split('\n').filter(x=>x.trim()).map(x=>{const li=document.createElement('li'),b=document.createElement('button');b.type='button';b.textContent=x;b.onclick=()=>open('https://wa.me/?text='+encodeURIComponent('Ho ho ho! I’m your Santa for: '+x+' 🎁'),'_blank','noopener');li.append(b);return li}));
+  $('vpbox').hidden=!d.p;$('vp').textContent=d.p||'';
+  $('vl').hidden=!safe(d.l);if(safe(d.l))$('vl').href=d.l;
+  $('cp').onclick=()=>copy(d.p,$('cp'));
+}
+$('make').onsubmit=e=>{
+  e.preventDefault();
+  const d={n:$('n').value.trim(),m:$('m').value.trim(),w:$('w').value,p:$('p').value.trim(),l:$('l').value.trim()};
+  const url=location.href.split('#')[0]+'#'+enc(d);
+  $('u').value=url;$('out').hidden=false;$('copy').textContent='Copy link';
+  $('wa').href='https://wa.me/?text='+encodeURIComponent('Be my Santa this Christmas 🎁 '+url);
+};
+$('copy').onclick=()=>copy($('u').value,$('copy'));
+$('seal').onclick=()=>{$('seal').hidden=true;$('view').hidden=false};
+onhashchange=()=>{render();scrollTo(0,0)};
+render();
+</script>
+</body>
+</html>
